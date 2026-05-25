@@ -272,8 +272,11 @@ static int distro_rauc_set_defaults(void)
 	return 0;
 }
 
-static int distro_rauc_read_bootflow(struct udevice *dev, struct bootflow *bflow)
+static int distro_rauc_read_bootflow(struct udevice *dev, struct bootflow *bflow,
+				     int seq)
 {
+	if (seq)
+		return -ENOENT;
 	const struct distro_rauc_plat *rplat = dev_get_plat(dev);
 	struct distro_rauc_priv *priv = NULL;
 	int ret = 0;
