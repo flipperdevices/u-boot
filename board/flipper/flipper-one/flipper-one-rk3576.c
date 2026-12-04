@@ -12,6 +12,7 @@
 #include <linux/errno.h>
 #include <linux/types.h>
 
+#define BOOT_MODE_CHANNEL	1
 #define HW_ID_CHANNEL		2
 
 /*
@@ -241,6 +242,94 @@ int board_fit_config_name_match(const char *name)
 
 	return -EINVAL;
 }
+
+#if CONFIG_IS_ENABLED(UFS_RAW_OS_USE_BOARD)
+
+/* Where SPL finds the Falcon payload to boot */
+struct boot_source {
+	const char *name;
+	int lun;
+	ulong sector;
+};
+
+/*
+ * The boot menu payload fills the first GPT partition of LU 0, which the
+ * image layout starts at sector 8. Give its start rather than parsing the
+ * GPT: SPL would otherwise also set up a block device for every partition
+ * of every LU it scans, which costs some 80 ms of boot time and more than
+ * its simple malloc arena holds.
+ */
+static const struct boot_source boot_menu = { "boot menu", 0, 8 };
+static const struct boot_source recovery = { "recovery", 3, 0 };
+
+struct boot_mode {
+	unsigned int adc_low;
+	unsigned int adc_high;
+	const struct boot_source *src;
+};
+
+/*
+ * The MCU sets SARADC VIN1 to one of eleven resistor divider states, told
+ * apart by the same bounds as HW_ID. The first one, which the pin rests at,
+ * boots the boot menu, and the last one, with no pull-down at all, the
+ * recovery OS. The others are not assigned to any boot mode yet.
+ */
+static const struct boot_mode boot_modes[] = {
+	{ 0, 208, &boot_menu },		/* 1 */
+	{ 209, 616, NULL },		/* 2 */
+	{ 617, 1023, NULL },		/* 3 */
+	{ 1024, 1444, NULL },		/* 4 */
+	{ 1445, 1853, NULL },		/* 5 */
+	{ 1854, 2243, NULL },		/* 6 */
+	{ 2244, 2662, NULL },		/* 7 */
+	{ 2663, 3083, NULL },		/* 8 */
+	{ 3084, 3479, NULL },		/* 9 */
+	{ 3480, 3887, NULL },		/* 10 */
+	{ 3888, 4095, &recovery },	/* 11 */
+};
+
+static const struct boot_source *get_boot_source(void)
+{
+	unsigned int val;
+	int i, ret;
+
+	ret = adc_channel_single_shot("adc@2ae00000", BOOT_MODE_CHANNEL, &val);
+	if (ret) {
+		printf("Boot mode: VIN1 read failed (%d), using the %s\n", ret,
+		       boot_menu.name);
+		return &boot_menu;
+	}
+
+	for (i = 0; i < ARRAY_SIZE(boot_modes); i++) {
+		const struct boot_mode *mode = &boot_modes[i];
+
+		if (val < mode->adc_low || val > mode->adc_high)
+			continue;
+
+		if (!mode->src)
+			break;
+
+		printf("Boot mode %d (VIN1 %u): %s\n", i + 1, val,
+		       mode->src->name);
+		return mode->src;
+	}
+
+	printf("Boot mode %d (VIN1 %u) is not supported, using the %s\n",
+	       i + 1, val, boot_menu.name);
+
+	return &boot_menu;
+}
+
+int board_spl_ufs_get_os_blk(struct blk_desc **bdp, ulong *sector)
+{
+	const struct boot_source *src = get_boot_source();
+
+	*sector = src->sector;
+
+	return spl_ufs_get_lu_blk(0, src->lun, bdp);
+}
+
+#endif /* CONFIG_IS_ENABLED(UFS_RAW_OS_USE_BOARD) */
 
 #ifdef CONFIG_XPL_BUILD
 void spl_perform_board_fixups(struct spl_image_info *spl_image)

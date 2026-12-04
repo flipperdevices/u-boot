@@ -13,5 +13,6 @@ config BOARD_SPECIFIC_OPTIONS
 	def_bool y
 	select ADC
 	select SPL_ADC
+	imply SPL_UFS_RAW_OS_USE_BOARD
 
 endif
