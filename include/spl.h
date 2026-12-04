@@ -720,6 +720,19 @@ unsigned long spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
 					   unsigned long raw_sect);
 
 /**
+ * spl_ufs_get_lu_blk() - Find a logical unit of a UFS device by its LUN
+ * @ufs_seq:	Sequence number of the UFS controller, 0 for the first one
+ * @lun:	UFS logical unit number
+ * @bdp:	Returns the block device of that logical unit
+ *
+ * A logical unit's SCSI device number depends on what else the SPL has
+ * scanned, so this names it by controller and LUN instead.
+ *
+ * Return:	0 on success, or a negative error number
+ */
+int spl_ufs_get_lu_blk(int ufs_seq, int lun, struct blk_desc **bdp);
+
+/**
  * spl_set_header_raw_uboot() - Set up a standard SPL image structure
  *
  * This sets up the given spl_image which the standard values obtained from
