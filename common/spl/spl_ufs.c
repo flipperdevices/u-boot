@@ -71,16 +71,38 @@ static int spl_ufs_load_image_raw_os(struct spl_image_info *spl_image,
 	return -EMEDIUMTYPE;
 }
 
-static int spl_ufs_get_boot_lu_blk(struct blk_desc **bdp)
+static int spl_ufs_get_scsi(int ufs_seq, struct udevice **scsip)
 {
-	struct udevice *ufs, *scsi;
-	int lun, ret;
+	struct udevice *ufs;
+	int ret;
 
-	ret = uclass_first_device_err(UCLASS_UFS, &ufs);
+	ret = uclass_get_device_by_seq(UCLASS_UFS, ufs_seq, &ufs);
 	if (ret)
 		return ret;
 
-	ret = device_find_first_child_by_uclass(ufs, UCLASS_SCSI, &scsi);
+	return device_find_first_child_by_uclass(ufs, UCLASS_SCSI, scsip);
+}
+
+int spl_ufs_get_lu_blk(int ufs_seq, int lun, struct blk_desc **bdp)
+{
+	struct udevice *scsi;
+	int ret;
+
+	ret = spl_ufs_get_scsi(ufs_seq, &scsi);
+	if (ret)
+		return ret;
+
+	/* A UFS controller only ever has a single target */
+	return scsi_get_blk_by_lun(scsi, 0, lun, bdp);
+}
+
+/* The boot LU is looked for on the first UFS controller only */
+static int spl_ufs_get_boot_lu_blk(struct blk_desc **bdp)
+{
+	struct udevice *scsi;
+	int lun, ret;
+
+	ret = spl_ufs_get_scsi(0, &scsi);
 	if (ret)
 		return ret;
 
@@ -88,8 +110,7 @@ static int spl_ufs_get_boot_lu_blk(struct blk_desc **bdp)
 	if (lun < 0)
 		return lun;
 
-	/* A UFS controller only ever has a single target */
-	return scsi_get_blk_by_lun(scsi, 0, lun, bdp);
+	return spl_ufs_get_lu_blk(0, lun, bdp);
 }
 
 /**
