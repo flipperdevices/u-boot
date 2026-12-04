@@ -142,14 +142,15 @@ mode payload so far; the MMC, NAND and SPI loaders still expect the kernel
 image itself. The UFS loader in turn supports Falcon mode through TF-A only,
 and refuses a bare kernel image or a FIT starting OP-TEE. Booting from RAM
 runs whichever payload was uploaded. For UFS
-the two images are addressed by CONFIG_SPL_UFS_RAW_OS_DEVNUM and
-CONFIG_SPL_UFS_RAW_OS_SECTOR versus CONFIG_SPL_UFS_RAW_U_BOOT_DEVNUM and
-CONFIG_SPL_UFS_RAW_U_BOOT_SECTOR, so they can live on different logical
-units, at different offsets, or both.
+the OS image is addressed by CONFIG_SPL_UFS_RAW_OS_LUN, a logical unit of the
+first UFS device, and CONFIG_SPL_UFS_RAW_OS_SECTOR, while U-Boot is found as
+described for the UFS boot method in :doc:`../usage/spl_boot`, at
+CONFIG_SPL_UFS_RAW_U_BOOT_SECTOR. The two can live on different logical units,
+at different offsets, or both.
 
-Pointing both at one location is also possible, and is what the defaults do:
-only one region then has to be reserved, and whatever image is found there is
-booted, with nothing left to fall back to.
+Pointing both at one location is also possible, and is what the defaults do
+when U-Boot is on LU 0: only one region then has to be reserved, and whatever
+image is found there is booted, with nothing left to fall back to.
 
 What the kernel image may be
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -260,7 +261,8 @@ The kernel and, optionally, an initramfs are passed in at build time::
                LINUX_INITRD=.../ramdisk.cpio.zst
 
 This produces ``u-boot-rockchip-falcon.itb``, to be written to UFS at
-CONFIG_SPL_UFS_RAW_OS_SECTOR. Its default shares the region with U-Boot,
+CONFIG_SPL_UFS_RAW_OS_SECTOR of logical unit CONFIG_SPL_UFS_RAW_OS_LUN. Its
+default shares the region with U-Boot,
 which suits Falcon-only boot; point it elsewhere to keep a U-Boot image to
 fall back to.
 

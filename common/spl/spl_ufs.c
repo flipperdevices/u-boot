@@ -140,6 +140,23 @@ static int spl_ufs_get_uboot_blk(struct blk_desc **bdp)
 	return *bdp ? 0 : -ENODEV;
 }
 
+/**
+ * spl_ufs_get_os_blk() - Find where the Falcon mode OS payload is
+ * @bdp:	Returns the block device holding the payload
+ * @sector:	Returns the sector of that device at which the payload starts
+ *
+ * Return:	0 on success, or a negative error number
+ */
+static int spl_ufs_get_os_blk(struct blk_desc **bdp, ulong *sector)
+{
+	*sector = IF_ENABLED_INT(CONFIG_SPL_OS_BOOT,
+				 CONFIG_SPL_UFS_RAW_OS_SECTOR);
+
+	return spl_ufs_get_lu_blk(0, IF_ENABLED_INT(CONFIG_SPL_OS_BOOT,
+						    CONFIG_SPL_UFS_RAW_OS_LUN),
+				  bdp);
+}
+
 static int spl_ufs_load_image(struct spl_image_info *spl_image,
 			      struct spl_boot_device *bootdev)
 {
@@ -153,24 +170,21 @@ static int spl_ufs_load_image(struct spl_image_info *spl_image,
 	scsi_scan(false);
 
 	if (spl_falcon_boot()) {
-		ulong os_sector = config_opt_enabled(CONFIG_SPL_OS_BOOT,
-						     CONFIG_SPL_UFS_RAW_OS_SECTOR,
-						     CONFIG_SPL_UFS_RAW_U_BOOT_SECTOR);
-		int os_devnum = config_opt_enabled(CONFIG_SPL_OS_BOOT,
-						   CONFIG_SPL_UFS_RAW_OS_DEVNUM,
-						   -1);
 		struct blk_desc *os_bd;
+		ulong os_sector;
 		int ret;
 
-		os_bd = blk_get_devnum_by_uclass_id(UCLASS_SCSI, os_devnum);
-		if (os_bd) {
+		err = spl_ufs_get_os_blk(&os_bd, &os_sector);
+		if (!err) {
 			err = spl_ufs_load_image_raw_os(spl_image, bootdev,
 							os_bd, os_sector);
 			if (!err)
 				return 0;
 		} else {
-			puts("spl_ufs_load_image: UFS OS device not found\n");
-			err = -ENODEV;
+			printf("%s: UFS OS device not found (error=%d)\n",
+			       __func__, err);
+			/* Nothing was loaded, so there is nothing to reuse */
+			os_bd = NULL;
 		}
 
 		puts("spl_ufs_load_image: Failed to load falcon payload\n");
