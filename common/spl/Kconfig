@@ -1727,9 +1727,26 @@ config SPL_UFS_RAW_U_BOOT_DEVNUM
 	  SCSI device number, which might differ from the UFS LUN if you have
 	  multiple SCSI devices attached and recognized by the SPL.
 
+config SPL_UFS_RAW_OS_USE_BOARD
+	bool "Falcon mode: board selected block device to load OS from"
+	depends on SPL_UFS_SUPPORT && SPL_OS_BOOT
+	help
+	  Let the board decide where SPL loads a Falcon OS payload from, for
+	  example by a strap, instead of the fixed logical unit and sector
+	  that SPL_UFS_RAW_OS_LUN and SPL_UFS_RAW_OS_SECTOR name. The board
+	  has to provide board_spl_ufs_get_os_blk(), returning the block
+	  device and the sector on it at which the payload starts. There is
+	  no default implementation, so SPL fails to link without it.
+
+	  Where U-Boot is loaded from as a fallback is not affected.
+
+config SPL_UFS_RAW_OS_USE_LUN
+	def_bool y
+	depends on SPL_UFS_SUPPORT && SPL_OS_BOOT && !SPL_UFS_RAW_OS_USE_BOARD
+
 config SPL_UFS_RAW_OS_LUN
 	int "Falcon mode: UFS logical unit to load OS from"
-	depends on SPL_UFS_SUPPORT && SPL_OS_BOOT
+	depends on SPL_UFS_RAW_OS_USE_LUN
 	default 0
 	help
 	  Number of the logical unit of the first UFS device that SPL loads a
@@ -1748,7 +1765,7 @@ config SPL_UFS_RAW_U_BOOT_SECTOR
 
 config SPL_UFS_RAW_OS_SECTOR
 	hex "Falcon mode: address on the UFS to load OS image from"
-	depends on SPL_UFS_SUPPORT && SPL_OS_BOOT
+	depends on SPL_UFS_RAW_OS_USE_LUN
 	default SPL_UFS_RAW_U_BOOT_SECTOR
 	help
 	  Address on the block device to load a Falcon OS FIT from.
