@@ -1727,16 +1727,15 @@ config SPL_UFS_RAW_U_BOOT_DEVNUM
 	  SCSI device number, which might differ from the UFS LUN if you have
 	  multiple SCSI devices attached and recognized by the SPL.
 
-config SPL_UFS_RAW_OS_DEVNUM
-	int "Falcon mode: SCSI device number of the UFS device to load OS from"
+config SPL_UFS_RAW_OS_LUN
+	int "Falcon mode: UFS logical unit to load OS from"
 	depends on SPL_UFS_SUPPORT && SPL_OS_BOOT
-	default SPL_UFS_RAW_U_BOOT_DEVNUM if SPL_UFS_RAW_U_BOOT_USE_DEVNUM
 	default 0
 	help
-	  UFS devices are usually configured with multiple LUNs, which present
-	  themselves as sequentially numbered SCSI devices. This option controls
-	  which of them SPL will attempt to load a Falcon OS payload from.
-	  It allows putting Linux FITs on a different UFS LU than U-Boot.
+	  Number of the logical unit of the first UFS device that SPL loads a
+	  Falcon OS payload from. This is the UFS LUN, not a SCSI device
+	  number, so it does not depend on what else SPL has scanned. It
+	  allows putting Linux FITs on a different UFS LU than U-Boot.
 
 config SPL_UFS_RAW_U_BOOT_SECTOR
 	hex "Address on the UFS to load U-Boot from"
