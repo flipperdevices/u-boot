@@ -733,6 +733,20 @@ unsigned long spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
 int spl_ufs_get_lu_blk(int ufs_seq, int lun, struct blk_desc **bdp);
 
 /**
+ * board_spl_ufs_get_os_blk() - Pick where the Falcon mode OS payload is
+ * @bdp:	Returns the block device holding the payload
+ * @sector:	Returns the sector of that device at which the payload starts,
+ *		in units of its block size
+ *
+ * Called by the UFS loader when CONFIG_SPL_UFS_RAW_OS_USE_BOARD is enabled,
+ * in which case the board has to provide it: there is no default.
+ *
+ * Return:	0 on success, or a negative error number, on which SPL falls
+ *		back to loading U-Boot
+ */
+int board_spl_ufs_get_os_blk(struct blk_desc **bdp, ulong *sector);
+
+/**
  * spl_set_header_raw_uboot() - Set up a standard SPL image structure
  *
  * This sets up the given spl_image which the standard values obtained from
