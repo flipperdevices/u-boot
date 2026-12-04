@@ -145,16 +145,24 @@ static int spl_ufs_get_uboot_blk(struct blk_desc **bdp)
  * @bdp:	Returns the block device holding the payload
  * @sector:	Returns the sector of that device at which the payload starts
  *
+ * The location is either a fixed logical unit and sector, or whatever the
+ * board picks, as SPL_UFS_RAW_OS_USE_BOARD selects.
+ *
  * Return:	0 on success, or a negative error number
  */
 static int spl_ufs_get_os_blk(struct blk_desc **bdp, ulong *sector)
 {
-	*sector = IF_ENABLED_INT(CONFIG_SPL_OS_BOOT,
+	int lun;
+
+	if (CONFIG_IS_ENABLED(UFS_RAW_OS_USE_BOARD))
+		return board_spl_ufs_get_os_blk(bdp, sector);
+
+	lun = IF_ENABLED_INT(CONFIG_SPL_UFS_RAW_OS_USE_LUN,
+			     CONFIG_SPL_UFS_RAW_OS_LUN);
+	*sector = IF_ENABLED_INT(CONFIG_SPL_UFS_RAW_OS_USE_LUN,
 				 CONFIG_SPL_UFS_RAW_OS_SECTOR);
 
-	return spl_ufs_get_lu_blk(0, IF_ENABLED_INT(CONFIG_SPL_OS_BOOT,
-						    CONFIG_SPL_UFS_RAW_OS_LUN),
-				  bdp);
+	return spl_ufs_get_lu_blk(0, lun, bdp);
 }
 
 static int spl_ufs_load_image(struct spl_image_info *spl_image,

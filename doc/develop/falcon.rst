@@ -146,7 +146,9 @@ the OS image is addressed by CONFIG_SPL_UFS_RAW_OS_LUN, a logical unit of the
 first UFS device, and CONFIG_SPL_UFS_RAW_OS_SECTOR, while U-Boot is found as
 described for the UFS boot method in :doc:`../usage/spl_boot`, at
 CONFIG_SPL_UFS_RAW_U_BOOT_SECTOR. The two can live on different logical units,
-at different offsets, or both.
+at different offsets, or both. With CONFIG_SPL_UFS_RAW_OS_USE_BOARD, the board
+picks the OS image's block device and sector itself instead, for example from
+a strap, by providing board_spl_ufs_get_os_blk().
 
 Pointing both at one location is also possible, and is what the defaults do
 when U-Boot is on LU 0: only one region then has to be reserved, and whatever
